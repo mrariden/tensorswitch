@@ -1842,10 +1842,10 @@ def load_ims_stack(ims_file):
         # Check for padding mismatch and trim if necessary
         if actual_z_slices is not None and actual_z_slices < data_dataset.shape[0]:
             print(f"PADDING DETECTED: Trimming Z from {data_dataset.shape[0]} to {actual_z_slices} slices")
-            # Create trimmed dask array - only use actual data slices
-            trimmed_dataset = data_dataset[:actual_z_slices, :, :]
-            channel_array = da.from_array(trimmed_dataset, chunks='auto')
-            print(f"{channel_key} trimmed shape: {trimmed_dataset.shape}")
+            # Wrap h5py dataset lazily, then slice — avoids eager allocation
+            trimmed_shape = (actual_z_slices, data_dataset.shape[1], data_dataset.shape[2])
+            channel_array = da.from_array(data_dataset, chunks='auto')[:actual_z_slices, :, :]
+            print(f"{channel_key} trimmed shape: {trimmed_shape}")
         else:
             # No padding detected or no metadata - use full array
             if actual_z_slices is None:
